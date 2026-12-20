@@ -89,6 +89,22 @@ local random_instance = newrandom()
 -- end
 
 
+local function cureSpeech(player, key)
+    if not isServer() then
+        player:Say(getText(key))
+        return
+    end
+    local listeners = getOnlinePlayers()
+    local args = { speaker = player:getOnlineID(), key = key }
+    for i = 0, listeners:size() - 1 do
+        local other = listeners:get(i)
+        local dx, dy = other:getX() - player:getX(), other:getY() - player:getY()
+        if dx * dx + dy * dy <= 900 then
+            sendServerCommand(other, "ZombieCure", "Speech", args)
+        end
+    end
+end
+
 local Commands = {}
 
 function Commands.UseAntidote(player, args)
@@ -118,22 +134,22 @@ function Commands.UseAntidote(player, args)
     if drunk < 20 then
         -- Handle weight-based logic
         if weight >= 100 then
-            player:Say(getText("IGUI_ZombieCure_Say_NeedSurvive"))
+            cureSpeech(player, "IGUI_ZombieCure_Say_NeedSurvive")
             nutrition:setWeight(weight - 19) -- 19kg weight loss.
         elseif weight >= 80 then
-            player:Say(getText("IGUI_ZombieCure_Say_BodyWeakReally"))
+            cureSpeech(player, "IGUI_ZombieCure_Say_BodyWeakReally")
             nutrition:setWeight(weight - 17) -- 17kg weight loss.
         elseif weight >= 70 then
-            player:Say(getText("IGUI_ZombieCure_Say_BodyWeak"))
+            cureSpeech(player, "IGUI_ZombieCure_Say_BodyWeak")
             nutrition:setWeight(weight - 15) -- 15kg weight loss.
         elseif weight >= 60 then
-            player:Say(getText("IGUI_ZombieCure_Say_BodyWeakDots"))
+            cureSpeech(player, "IGUI_ZombieCure_Say_BodyWeakDots")
             nutrition:setWeight(weight - 14) -- 14kg weight loss.
         elseif weight >= 40 then
-            player:Say(getText("IGUI_ZombieCure_Say_BodyResists"))
+            cureSpeech(player, "IGUI_ZombieCure_Say_BodyResists")
             nutrition:setWeight(weight - 13) -- 13kg weight loss.
         else
-            player:Say(getText("IGUI_ZombieCure_Say_CantBreathe"))
+            cureSpeech(player, "IGUI_ZombieCure_Say_CantBreathe")
             player:setHealth(0)
             return -- Exit function as player is dead
         end
@@ -147,7 +163,7 @@ function Commands.UseAntidote(player, args)
 		-- In case of Asthmatic trait, trigger bleeding effect
         if player:getCharacterTraits():get(CharacterTrait.ASTHMATIC) and random_instance:random(0, 99) <= 33 then
             bodyDamage:ReduceGeneralHealth(80) -- Take damage
-            player:Say(getText("IGUI_ZombieCure_Say_BloodNose"))
+            cureSpeech(player, "IGUI_ZombieCure_Say_BloodNose")
             stats:set(CharacterStat.ENDURANCE, endurance - 0.25)
         end
 
@@ -159,7 +175,7 @@ function Commands.UseAntidote(player, args)
 
         if not player:getCharacterTraits():get(CharacterTrait.IRON_GUT) then 
             stats:set(CharacterStat.HUNGER, 50)
-            player:Say(getText("IGUI_ZombieCure_Say_StomachHurts"))
+            cureSpeech(player, "IGUI_ZombieCure_Say_StomachHurts")
         end
 
     -- 在醉酒状态下服药产生的严重后果，33% 概率死亡、33% 概率疼痛、33% 概率耳聋
@@ -167,12 +183,12 @@ function Commands.UseAntidote(player, args)
     elseif drunk >= 20 then
         player:getStats():set(CharacterStat.INTOXICATION, 0.0)
         if random_instance:random(100) <= 33 then
-            player:Say(getText("IGUI_ZombieCure_Say_AlcoholBad"))
+            cureSpeech(player, "IGUI_ZombieCure_Say_AlcoholBad")
             player:setHealth(0)
         elseif random_instance:random(67) <= 33 then
-            player:Say(getText("IGUI_ZombieCure_Say_PainAgony"))
+            cureSpeech(player, "IGUI_ZombieCure_Say_PainAgony")
         elseif random_instance:random(34) <= 33 then
-            player:Say(getText("IGUI_ZombieCure_Say_DeafError"))
+            cureSpeech(player, "IGUI_ZombieCure_Say_DeafError")
             if not player:getCharacterTraits():get(CharacterTrait.DEAF) then
                 player:getCharacterTraits():set(CharacterTrait.DEAF, true)
             end
