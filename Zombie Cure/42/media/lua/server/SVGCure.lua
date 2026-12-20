@@ -92,7 +92,6 @@ local random_instance = newrandom()
 local Commands = {}
 
 function Commands.UseAntidote(player, args)
-    print("[ZombieCure][SERVER] Use Antidote... ")
     -- 1) Validate player actually has the antidote
     local inv = player:getInventory()
     local item = inv:FindAndReturn("ZombieCure.ZombieCureAntidote")
@@ -100,7 +99,7 @@ function Commands.UseAntidote(player, args)
 
     -- 2) Remove item on SERVER and sync removal to client
     inv:Remove(item)
-    sendRemoveItemFromContainer(inv, item)  -- required sync :contentReference[oaicite:5]{index=5}
+    sendRemoveItemFromContainer(inv, item) 
 
     -- 3) Apply your existing effects HERE (server-side)
     local stats = player:getStats()
@@ -193,7 +192,6 @@ Events.OnClientCommand.Add(function(module, command, player, args)
 end)
 
 local function onAntidoteUse(item, player)
-    print("[ZombieCure][CLIENT] Use Antidote... ", tostring(item), tostring(player))
     sendClientCommand(player, "ZombieCure", "UseAntidote", { })
 end
 
@@ -222,6 +220,8 @@ local dropItems = {
     "ZombieCure.ZombieCureMed5",
 }
 local function onZombieDeadDropMeds(zombie)
+    if isClient() then return end
+
     local currentThreshold = SandboxVars.ZombieCure.DropChance
     currentThreshold = math.min(currentThreshold, 1000)
     currentThreshold = math.max(currentThreshold, 0)
@@ -236,18 +236,15 @@ local function onZombieDeadDropMeds(zombie)
     local selectedItemType = dropItems[randomIndex]
     local item = instanceItem(selectedItemType)
 
-    -- print("[ZombieCure][SERVER] item = ", item)
 
     local inv = zombie:getInventory()
     if inv then
         inv:AddItem(item)
-        -- sendAddItemToContainer(inv, item)
     end
 end
 
 -- guard, only add this event when in SP mode or server side in MP mode
-if ((not (getWorld():getGameMode() == "Multiplayer")) or isServer()) then
-    print("[ZombieCure] start dropping meds...");
+if not isClient() then
     Events.OnZombieDead.Add(onZombieDeadDropMeds);
 end
 
